@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Pan-India Multicuisine Recipe App | TasteBharat</title>
+    <meta name="description" content="Cook authentic Indian recipes in your language! Upload your ingredients and let AI suggest the perfect meal. Multilingual, fast, and beautiful.">
+    <meta name="keywords" content="Indian recipes, AI recipe app, Bengali food, Punjabi cuisine, South Indian dishes, vegetarian recipes, upload ingredients">
+    <meta property="og:title" content="AI Powered Indian Recipe App | TasteBharat">
+    <meta property="og:image" content="https://via.placeholder.com/1200x630?text=TasteBharat+Featured+Image">
+    <meta property="og:description" content="Discover recipes from every Indian state with AI-powered suggestions and multilingual support.">
+    <meta name="robots" content="index, follow">
+    <!-- Schema Markup for a sample recipe -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Recipe",
+      "name": "Sample Butter Chicken",
+      "image": "https://via.placeholder.com/800x600?text=Butter+Chicken",
+      "author": {"@type": "Person", "name": "TasteBharat AI"},
+      "datePublished": "2025-10-19",
+      "description": "A delicious North Indian dish.",
+      "prepTime": "PT15M",
+      "cookTime": "PT30M",
+      "totalTime": "PT45M",
+      "recipeYield": "4 servings",
+      "nutrition": {"@type": "NutritionInformation", "calories": "500 calories"},
+      "recipeIngredient": ["Chicken", "Butter", "Spices"],
+      "recipeInstructions": [{"@type": "HowToStep", "text": "Step 1: Marinate chicken."}]
+    }
+    </script>
+    <!-- React and Dependencies (Explicit Latest Stable Versions) -->
+    <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/react-router-dom@6.26.2/umd/react-router-dom.min.js"></script>
+    <script src="https://unpkg.com/framer-motion@11.11.7/dist/framer-motion.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
+    <style>
+        :root {
+            --primary: #FF6B00;
+            --secondary: #FFD700;
+            --background: linear-gradient(135deg, #FFF3E0, #FFE0B2);
+            --text: #333;
+            --accent: #4CAF50;
+        }
+        body {
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+        header {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.2), transparent);
+            animation: shine 5s infinite;
+        }
+        @keyframes shine {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(100%, 100%); }
+        }
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { color: var(--secondary); transform: scale(1.05); transition: all 0.3s; }
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: transform 0.3s, background 0.3s;
+        }
+        button:hover { transform: scale(1.05); background: var(--secondary); }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .page {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .diagonal-section {
+            position: relative;
+            padding: 40px;
+            background: white;
+            clip-path: polygon(0 0, 100% 0, 100% 80%, 0 100%);
+            margin-bottom: 40px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .recipe-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 10px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .animate-fade { animation: fadeIn 1s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        [lang]:not([lang="en"]) { display: none; }
+        body[lang="en"] [lang="en"],
+        body[lang="hi"] [lang="hi"],
+        body[lang="bn"] [lang="bn"],
+        body[lang="ta"] [lang="ta"],
+        body[lang="te"] [lang="te"],
+        body[lang="mr"] [lang="mr"],
+        body[lang="pa"] [lang="pa"],
+        body[lang="gu"] [lang="gu"],
+        body[lang="kn"] [lang="kn"],
+        body[lang="ml"] [lang="ml"],
+        body[lang="or"] [lang="or"],
+        body[lang="as"] [lang="as"] { display: block; }
+    </style>
+</head>
+<body lang="en">
+    <div id="root"></div>
+    <script type="text/babel">
+        const { createRoot } = ReactDOM;
+        const { BrowserRouter, Routes, Route, Link } = ReactRouterDOM;
+        const { motion } = window.FramerMotion;
+
+        // Replace with your dedicated OpenAI API key
+        const OPENAI_API_KEY = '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';
+
+        // OpenAI API call function
+        async function callOpenAI(prompt, imageBase64 = null) {
+            try {
+                const messages = [{ role: 'user', content: prompt }];
+                if (imageBase64) {
+                    messages[0].content = [
+                        { type: 'text', text: prompt },
+                        { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${imageBase64}` } }
+                    ];
+                }
+                const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${OPENAI_API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-4o',
+                        messages,
+                        max_tokens: 1000
+                    })
+                });
+                if (!response.ok) throw new Error(`OpenAI API error: ${response.status}`);
+                const data = await response.json();
+                return data.choices[0].message.content;
+            } catch (error) {
+                console.error('OpenAI Error:', error);
+                return 'Error: Unable to fetch AI response. Please check your API key or try again later.';
+            }
+        }
+
+        function App() {
+            const [language, setLanguage] = React.useState('en');
+            React.useEffect(() => {
+                document.body.setAttribute('lang', language);
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(`Language set to ${language}`);
+                    utterance.lang = language === 'hi' ? 'hi-IN' : 'en-US'; // Add more lang codes
+                    speechSynthesis.speak(utterance);
+                }
+            }, [language]);
+
+            return (
+                <BrowserRouter>
+                    <header>
+                        <h1>TasteBharat: AI-Powered Recipes</h1>
+                        <p lang="en">Discover pan-India recipes with AI!</p>
+                        <p lang="hi">एआई के साथ पैन-भारत व्यंजनों की खोज करें!</p>
+                        <p lang="bn">এআই সহ প্যান-ইন্ডিয়া রেসিপি আবিষ্কার করুন!</p>
+                        <p lang="ta">எஐ உடன் பான்-இந்திய உணவு வகைகளைக் கண்டறியவும்!</p>
+                        <p lang="te">ఏఐతో పాన్-ఇండియా వంటకాలను కనుగొనండి!</p>
+                        <p lang="mr">एआय सह पॅन-इंडिया रेसिपी शोधा!</p>
+                        <p lang="pa">ਏਆਈ ਨਾਲ ਪੈਨ-ਇੰਡੀਆ ਰੈਸਿਪੀਆਂ ਦੀ ਖੋਜ ਕਰੋ!</p>
+                        <p lang="gu">એઆઈ સાથે પેન-ઇન્ડિયા રેસિપી શોધો!</p>
+                        <p lang="kn">ಎಐ ಜೊತೆಗೆ ಪ್ಯಾನ್-ಇಂಡಿಯಾ ರೆಸಿಪಿಗಳನ್ನು ಕಂಡುಕೊಳ್ಳಿ!</p>
+                        <p lang="ml">എഐ ഉപയോഗിച്ച് പാൻ-ഇന്ത്യ വിഭവങ്ങൾ കണ്ടെത്തുക!</p>
+                        <p lang="or">ଏଆଇ ସହିତ ପ୍ୟାନ-ଇଣ୍ଡିଆ ରେସିପି ଆବିଷ୍କାର କରନ୍ତୁ!</p>
+                        <p lang="as">এআইৰ সৈতে পেন-ইণ্ডিয়া ৰেচিপি আৱিষ্কাৰ কৰক!</p>
+                        <select onChange={(e) => setLanguage(e.target.value)}>
+                            <option value="en">English</option>
+                            <option value="hi">Hindi (हिंदी)</option>
+                            <option value="bn">Bengali (বাংলা)</option>
+                            <option value="ta">Tamil (தமிழ்)</option>
+                            <option value="te">Telugu (తెలుగు)</option>
+                            <option value="mr">Marathi (मराठी)</option>
+                            <option value="pa">Punjabi (ਪੰਜਾਬੀ)</option>
+                            <option value="gu">Gujarati (ગુજરાતી)</option>
+                            <option value="kn">Kannada (ಕನ್ನಡ)</option>
+                            <option value="ml">Malayalam (മലയാളം)</option>
+                            <option value="or">Odia (ଓଡ଼ିଆ)</option>
+                            <option value="as">Assamese (অসমীয়া)</option>
+                        </select>
+                    </header>
+                    <nav>
+                        <Link to="/">Home</Link>
+                        <Link to="/pantry">Pantry</Link>
+                        <Link to="/cooking">Cooking Guide</Link>
+                        <Link to="/nutrition">Nutrition</Link>
+                        <Link to="/planner">Meal Planner</Link>
+                        <Link to="/chatbot">Chatbot</Link>
+                        <Link to="/social">Social</Link>
+                        <Link to="/creator">Creator Dashboard</Link>
+                        <Link to="/admin">Admin</Link>
+                    </nav>
+                    <Routes>
+                        <Route path="/" element={<HomePage />} />
+                        <Route path="/pantry" element={<PantryPage />} />
+                        <Route path="/cooking" element={<CookingPage />} />
+                        <Route path="/nutrition" element={<NutritionPage />} />
+                        <Route path="/planner" element={<PlannerPage />} />
+                        <Route path="/chatbot" element={<ChatbotPage />} />
+                        <Route path="/social" element={<SocialPage />} />
+                        <Route path="/creator" element={<CreatorPage />} />
+                        <Route path="/admin" element={<AdminPage />} />
+                    </Routes>
+                </BrowserRouter>
+            );
+        }
+
+        function HomePage() {
+            const [suggestions, setSuggestions] = React.useState('');
+            const [loading, setLoading] = React.useState(false);
+            async function uploadIngredients() {
+                setLoading(true);
+                const text = document.getElementById('ingredient-text').value;
+                const file = document.getElementById('ingredient-photo').files[0];
+                let imageBase64 = null;
+                if (file) {
+                    const reader = new FileReader();
+                    reader.readAsDataURL(file);
+                    await new Promise(resolve => reader.onload = resolve);
+                    imageBase64 = reader.result.split(',')[1];
+                }
+                const prompt = `Suggest 3 Indian recipes based on ingredients: ${text || 'unknown'}. Include pan-India cuisines (e.g., Punjabi, Tamil, Bengali), consider dietary restrictions (vegetarian, vegan, gluten-free), and format as a list with recipe name, cuisine, and brief description.`;
+                const result = await callOpenAI(prompt, imageBase64);
+                setSuggestions(result);
+                setLoading(false);
+            }
+            return (
+                <motion.div className="page animate-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <div className="diagonal-section">
+                        <h2 lang="en">AI Recipe Suggestions</h2>
+                        <h2 lang="hi">एआई रेसिपी सुझाव</h2>
+                        <h2 lang="bn">এআই রেসিপি সুপারিশ</h2>
+                        <h2 lang="ta">எஐ உணவு பரிந்துரைகள்</h2>
+                        <h2 lang="te">ఏఐ వంటకాల సూచనలు</h2>
+                        <h2 lang="mr">एआय रेसिपी सूचना</h2>
+                        <h2 lang="pa">ਏਆਈ ਰੈਸਿਪੀ ਸੁਝਾਅ</h2>
+                        <h2 lang="gu">એઆઈ રેસિપી સૂચનો</h2>
+                        <h2 lang="kn">ಎಐ ರೆಸಿಪಿ ಸಲಹೆಗಳು</h2>
+                        <h2 lang="ml">എഐ വിഭവ നിർദ്ദേശങ്ങൾ</h2>
+                        <h2 lang="or">ଏଆଇ ରେସିପି ପରାମର୍ଶ</h2>
+                        <h2 lang="as">এআই ৰেচিপি পৰামৰ্শ</h2>
+                        <input type="file" id="ingredient-photo" accept="image/*" />
+                        <input type="text" id="ingredient-text" placeholder="Enter ingredients (e.g., tomato, onion)" />
+                        <button onClick={uploadIngredients} disabled={loading}>{loading ? 'Loading...' : 'Suggest Recipes'}</button>
+                        <div className="recipe-card">{suggestions || 'Upload ingredients or a photo to get started!'}</div>
+                    </div>
+                </motion.div>
+            );
+        }
+
+        function PantryPage() {
+            const [pantry, setPantry] = React.useState([]);
+            const [suggestions, setSuggestions] = React.useState('');
+            function addToPantry() {
+                const item = document.getElementById('pantry-item').value;
+                if (item) setPantry([...pantry, item]);
+            }
+            async function suggestFromPantry() {
+                const prompt = `Suggest Indian recipes using pantry items: ${pantry.join(', ')}. Prioritize items close to expiry, include pan-India cuisines, and format as a list.`;
+                const result = await callOpenAI(prompt);
+                setSuggestions(result);
+            }
+            return (
+                <motion.div className="page animate-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <div className="diagonal-section">
+                        <h2 lang="en">Smart Pantry</h2>
+                        <h2 lang="hi">स्मार्ट पैंट्री</h2>
+                        <h2 lang="bn">স্মার্ট প্যান্ট্রি</h2>
+                        <h2 lang="ta">ஸ்மார்ட் பேன்ட்ரி</h2>
+                        <h2 lang="te">స్మార్ట్ పాంట్రీ</h2>
+                        <h2 lang="mr">स्मार्ट पँट्री</h2>
+                        <h2 lang="pa">ਸਮਾਰਟ ਪੈਂਟਰੀ</h2>
+                        <h2 lang="gu">સ્માર્ટ પેન્ટ્રી</h2>
+                        <h2 lang="kn">ಸ್ಮಾರ್ಟ್ ಪ್ಯಾಂಟ್ರಿ</h2>
+                        <h2 lang="ml">സ്മാർട്ട് പാന്ററി</h2>
+                        <h2 lang="or">ସ୍ମାର୍ଟ ପାଣ୍ଟ୍ରୀ</h2>
+                        <h2 lang="as">স্মাৰ্ট পেণ্ট্ৰী</h2>
+                        <input id="pantry-item" placeholder="Add item (e.g., Milk - expires in 3 days)" />
+                        <button onClick={addToPantry}>Add</button>
+                        <ul>{pantry.map((item, idx) => <li key={idx}>{item}</li>)}</ul>
+                        <button onClick={suggestFromPantry}>Suggest Recipes</button>
+                        <div className="recipe-card">{suggestions}</div>
+                    </div>
+                </motion.div>
+            );
+        }
+
+        function CookingPage() {
+            let timerInterval;
+            function startTimer(seconds) {
+                clearInterval(timerInterval);
+                let time = seconds;
+                const timerDisplay = document.getElementById('timer');
+                timerInterval = setInterval(() => {
+                    time--;
+                    timerDisplay.textContent = `Timer: ${Math.floor(time / 60)}:${time % 60 < 10 ? '0' : ''}${time % 60}`;
+                    if (time <= 0) clearInterval(timerInterval);
+                }, 1000);
+            }
+            function speakStep(text) {
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    const lang = document.body.getAttribute('lang');
+                    utterance.lang = lang === 'hi' ? 'hi-IN' : 'en-US'; // Add more lang codes
+                    speechSynthesis.speak(utterance);
+                }
+            }
+            return (
+                <motion.div className="page animate-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <div className="diagonal-section">
+                        <h2 lang="en">Interactive Cooking Guide</h2>
+                        <h2 lang="hi">इंटरैक्टिव कुकिंग गाइड</h2>
+                        <h2 lang="bn">ইন্টার‌্যাক্টিভ রান্নার গাইড</h2>
+                        <h2 lang="ta">ஊடாடும் சமையல் வழிகாட்டி</h2>
+                        <h2 lang="te">ఇంటరాక్టివ్ వంట గైడ్</h2>
+                        <h2 lang="mr">इंटरॅक्टिव्ह कूकिंग गाइड</h2>
+                        <h2 lang="pa">ਇੰਟਰਐਕਟਿਵ ਰਸੋਈ ਗਾਈਡ</h2>
+                        <h2 lang="gu">ઇન્ટરેક્ટિવ રસોઈ માર્ગદર્શન</h2>
+                        <h2 lang="kn">ಸಂವಾದಾತ್ಮಕ ಅಡುಗೆ ಮಾರ್ಗದರ್ಶಿ</h2>
+                        <h2 lang="ml">ഇന്ററാക്ടീവ് പാചക ഗൈഡ്</h2>
+                        <h2 lang="or">ଇଣ୍ଟରାକ୍ଟିଭ୍ ରୋଷେଇ ଗାଇଡ୍</h2>
+                        <h2 lang="as">ইন্টাৰেক্টিভ ৰান্ধনী গাইড</h2>
+                        <div className="recipe-card">
+                            <h3>Butter Chicken</h3>
+                            <ol>
+                                <li>Marinate chicken <button onClick={() => { startTimer(600); speakStep('Marinate chicken for 10 minutes'); }}>Start (10min)</button></li>
+                                <li>Cook gravy <button onClick={() => { startTimer(900); speakStep('Cook gravy for 15 minutes'); }}>Start (15min)</button></li>
+                            </ol>
+                            <div id="timer">Timer: 00:00</div>
+                            <img src="https://via.placeholder.com/400x300?text=Cooking+Video" alt="Cooking Video" style="max-width:100%;" />
+                        </div>
+                    </div>
+                </motion.div>
+            );
+        }
+
+        function NutritionPage() {
+            const [result, setResult] = React.useState('');
+            const [loading, setLoading] = React.useState(false);
+            async function calcNutrition() {
+                setLoading(true);
+                const input = document.getElementById('nutrition-input').value;
+                const prompt = `Calculate nutritional values (calories, protein, carbs, fat) for ingredients: ${input}. Suggest healthier ingredient swaps for Indian recipes.`;
+                const res = await callOpenAI(prompt);
+                setResult(res);
+                setLoading(false);
+            }
+            return (
+                <motion.div className="page animate-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <div className="diagonal-section">
+                        <h2 lang="en">Nutrition Calculator</h2>
+                        <h2 lang="hi">पोषण कैलकुलेटर</h2>
+                        <h2 lang="bn">পুষ্টি ক্যালকুলেটর</h2>
+                        <h2 lang="ta">ஊட்டச்சத்து கணிப்பான்</h2>
+                        <h2 lang="te">పోషకాల కాలిక్యులేటర్</h2>
+                        <h2 lang="mr">पोषण कॅल्क्युलेटर</h2>
+                        <h2 lang="pa">ਪੋਸ਼ਣ ਕੈਲਕੁਲੇਟਰ</h2>
+                        <h2 lang="gu">પોષણ કેલ્ક્યુલેટર</h2>
+                        <h2 lang="kn">ಪೋಷಕಾಂಶ ಕ್ಯಾಲ್ಕುಲೇಟರ್</h2>
+                        <h2 lang="ml">പോഷക മൂല്യ കാൽക്കുലേറ്റർ</h2>
+                        <h2 lang="or">ପୋଷଣ କାଲକୁଲେଟର</h2>
+                        <h2 lang="as">পুষ্টি কেলকুলেটৰ</h2>
+                        <input id="nutrition-input" placeholder="Ingredients (e.g., chicken, butter)" />
+                        <button onClick={calcNutrition} disabled={loading}>{loading ? 'Calculating...' : 'Calculate'}</button>
+                        <div className="recipe-card">{result}</div>
+                    </div>
+                </motion.div>
+            );
+        }
+
+        function PlannerPage() {
+            const [plan, setPlan] = React.useState('');
+            const [loading, setLoading] = React.useState(false);
+            async function generatePlan() {
+                setLoading(true);
+                const goals = document.getElementById('goals').value;
+                const prompt = `Create a 7-day meal plan for goals: ${goals}, using pan-India cuisines, considering calorie limits and dietary preferences (e.g., vegetarian, vegan). Format as a daily schedule.`;
+                const res = await callOpenAI(prompt);
+                setPlan(res);
+                setLoading(false);
+            }
+            return (
+                <motion.div className="page animate-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <div className="diagonal-section">
+                        <h2 lang="en">AI Meal Planner</h2>
+                        <h2 lang="hi">एआई मील प्लानर</h2>
+                        <h2 lang="bn">এআই খাবার পরিকল্পনাকারী</h2>
+                        <h2 lang="ta">எஐ உணவு திட்டமிடல்</h2>
+                        <h2 lang="te">ఏఐ భోజన ప్లానర్</h2>
+                        <h2 lang="mr">एआय जेवण नियोजक</h2>
+                        <h2 lang="pa">ਏਆਈ ਭੋਜਨ ਯੋਜਨਾਕਾਰ</h2>
+                        <h2 lang="gu">એઆઈ ભોજન આયોજક</h2>
+                        <h2 lang="kn">ಎಐ ಊಟದ ಯೋಜಕ</h2>
+                        <h2 lang="ml">എഐ ഭക്ഷണ പ്ലാനർ</h2>
+                        <h2 lang="or">ଏଆଇ ଭୋଜନ ଯୋଜନାକାରୀ</h2>
+                        <h2 lang="as">এআই খাদ্য পৰিকল্পনাকাৰী</h2>
+                        <input id="goals" placeholder="Goals (e.g., 2000 cal, vegetarian)" />
+                        <button onClick={generatePlan} disabled={loading}>{loading ? 'Generating...' : 'Generate Plan'}</button>
+                        <div className="recipe-card">{plan}</div>
+                    </div>
+                </motion.div>
+            );
+        }
+
+        function ChatbotPage() {
+            const [response, setResponse] = React.useState('');
+            const [loading, setLoading] = React.useState(false);
+            async function chatWithAI() {
+                setLoading(true);
+                const query = document.getElementById('chat-input').value;
+                const prompt = `Act as a cooking assistant for Indian cuisines. Respond to: ${query}. Provide helpful tips or recipe suggestions.`;
+                const res = await callOpenAI(prompt);
+                setResponse(res);
+                setLoading(false);
+            }
+            return (
+                <motion.div className="page animate-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <div className="diagonal-section">
+                        <h2 lang="en">AI Chatbot Assistant</h2>
+                        <h2 lang="hi">एआई चैटबॉट सहायक</h2>
+                        <h2 lang="bn">এআই চ্যাটবট সহকারী</h2>
+                        <h2 lang="ta">எஐ அரட்டை உதவியாளர்</h2>
+                        <h2 lang="te">ఏఐ చాట్‌బాట్ అసిస్టెంట్</h2>
+                        <h2 lang="mr">एआय चॅटबॉट सहाय्यक</h2>
+                        <h2 lang="pa">ਏਆਈ ਚੈਟਬੌਟ ਸਹਾਇਕ</h2>
+                        <h2 lang="gu">એઆઈ ચેટબોટ સહાયક</h2>
+                        <h2 lang="kn">ಎಐ ಚಾಟ್‌ಬಾಟ್ ಸಹಾಯಕ</h2>
+                        <h2 lang="ml">എഐ ചാറ്റ്ബോട്ട് അസിസ്റ്റന്റ്</h2>
+                        <h2 lang="or">ଏଆଇ ଚାଟବଟ୍ ସହାୟକ</h2>
+                        <h2 lang="as">এআই চেটবট সহায়ক</h2>
+                        <input id="chat-input" placeholder="Ask for cooking help..." />
+                        <button onClick={chatWithAI} disabled={loading}>{loading ? 'Processing...' : 'Send'}</button>
+                        <div className="recipe-card">{response}</div>
+                    </div>
+                </motion.div>
+            );
+        }
+
+        function SocialPage() {
+            return (
+                <motion.div className="page animate-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <div className="diagonal-section">
+                        <h2 lang="en">Social Features</h2>
+                        <h2 lang="hi">सामाजिक विशेषताएँ</h2>
+                        <h2 lang="bn">সামাজিক বৈশিষ্ট্য</h2>
+                        <h2 lang="ta">சமூக அம்சங்கள்</h2>
+                        <h2 lang="te">సామాజిక లక్షణాలు</h2>
+                        <h2 lang="mr">सामाजिक वैशिष्ट्ये</h2>
+                        <h2 lang="pa">ਸਮਾਜਿਕ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ</h2>
+                        <h2 lang="gu">સામાજિક લક્ષણો</h2>
+                        <h2 lang="kn">ಸಾಮಾಜಿಕ ಲಕ್ಷಣಗಳು</h2>
+                        <h2 lang="ml">സാമൂഹിക സവിശേഷതകൾ</h2>
+                        <h2 lang="or">ସାମାଜିକ ବୈଶିଷ୍ଟ୍ୟ</h2>
+                        <h2 lang="as">সামাজিক বৈশিষ্ট্য</h2>
+                        <p lang="en">Upload recipes, like, comment, follow (mocked).</p>
+                        <p lang="hi">रेसिपी अपलोड करें, लाइक, कमेंट, फॉलो करें (मॉकड)।</p>
+                        <p lang="bn">রেসিপি আপলোড করুন, লাইক, মন্তব্য, অনুসরণ করুন (মকড)।</p>
+                        <p lang="ta">ரெசிபிகளை பதிவேற்றவும், விருப்பு, கருத்து, பின்தொடரவும் (மாக்கட்).</p>
+                        <p lang="te">వంటకాలను అప్‌లోడ్ చేయండి, లైక్, కామెంట్, ఫాలో చేయండి (మాక్డ్).</p>
+                        <p lang="mr">रेसिपी अपलोड करा, लाइक, टिप्पणी, फॉलो करा (मॉकड).</p>
+                        <p lang="pa">ਰੈਸਿਪੀਜ਼ ਅੱਪਲੋਡ ਕਰੋ, ਲਾਈਕ, ਟਿੱਪਣੀ, ਫਾਲੋ ਕਰੋ (ਮੌਕਡ)।</p>
+                        <p lang="gu">રેસિપી અપલોડ કરો, લાઈક, ટિપ્પણી, ફોલો કરો (મોક્ડ).</p>
+                        <p lang="kn">ರೆಸಿಪಿಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ, ಲೈಕ್, ಕಾಮೆಂಟ್, ಫಾಲೋ ಮಾಡಿ (ಮಾಕ್ಡ್).</p>
+                        <p lang="ml">വിഭവങ്ങൾ അപ്‌ലോഡ് ചെയ്യുക, ലൈക്ക്, കമന്റ്, പിന്തുടരുക (മോക്കഡ്).</p>
+                        <p lang="or">ରେସିପି ଅପଲୋଡ୍ କରନ୍ତୁ, ଲାଇକ୍, ମନ୍ତବ୍ୟ, ଅନୁସରଣ କରନ୍ତୁ (ମକଡ୍)।</p>
+                        <p lang="as">ৰেচিপি আপল’ড কৰক, লাইক, মন্তব্য, অনুসৰণ কৰক (মকড)।</p>
+                        <button>Upload Recipe</button>
+                        <div className="recipe-card">Sample User Recipe: Paneer Tikka (5 likes)</div>
+                    </div>
+                </motion.div>
+            );
+        }
+
+        function CreatorPage() {
+            return (
+                <motion.div className="page animate-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <div className="diagonal-section">
+                        <h2 lang="en">Creator Dashboard</h2>
+                        <h2 lang="hi">निर्माता डैशबोर्ड</h2>
+                        <h2 lang="bn">নির্মাতা ড্যাশবোর্ড</h2>
+                        <h2 lang="ta">படைப்பாளர் டாஷ்போர்டு</h2>
+                        <h2 lang="te">సృష్టికర్త డాష్‌బోర్డ్</h2>
+                        <h2 lang="mr">निर्माता डॅशबोर्ड</h2>
+                        <h2 lang="pa">ਸਿਰਜਣਹਾਰ ਡੈਸ਼ਬੋਰਡ</h2>
+                        <h2 lang="gu">સર્જક ડેશબોર્ડ</h2>
+                        <h2 lang="kn">ಸೃಷ್ಟಿಕರ್ತ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್</h2>
+                        <h2 lang="ml">സ്രഷ്ടാവ് ഡാഷ്ബോർഡ്</h2>
+                        <h2 lang="or">ନିର୍ମାତା ଡାଶବୋର୍ଡ</h2>
+                        <h2 lang="as">নিৰ্মাতা ডেছব’ৰ্ড</h2>
+                        <p lang="en">Upload, monetize, analyze recipes (mocked).</p>
+                        <p lang="hi">रेसिपी अपलोड करें, मुद्रीकरण करें, विश्लेषण करें (मॉकड)।</p>
+                        <p lang="bn">রেসিপি আপলোড করুন, মুদ্রীকরণ করুন, বিশ্লেষণ করুন (মকড)।</p>
+                        <p lang="ta">ரெசிபிகளை பதிவேற்றவும், பணமாக்கவும், பகுப்பாய்வு செய்யவும் (மாக்கட்).</p>
+                        <p lang="te">వంటకాలను అప్‌లోడ్ చేయండి, ఆదాయం పొందండి, విశ్లేషించండి (మాక్డ్).</p>
+                        <p lang="mr">रेसिपी अपलोड करा, कमाई करा, विश्लेषण करा (मॉकड).</p>
+                        <p lang="pa">ਰੈਸਿਪੀਜ਼ ਅੱਪਲੋਡ ਕਰੋ, ਮੁਦਰੀਕਰਨ ਕਰੋ, ਵਿਸ਼ਲੇਸ਼ਣ ਕਰੋ (ਮੌਕਡ)।</p>
+                        <p lang="gu">રેસિપી અપલોડ કરો, નાણાંકીય બનાવો, વિશ્લેષણ કરો (મોક્ડ).</p>
+                        <p lang="kn">ರೆಸಿಪಿಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ, ಹಣಕಾಸಿನ ಮಾಡಿ, ವಿಶ್ಲೇಷಿಸಿ (ಮಾಕ್ಡ್).</p>
+                        <p lang="ml">വിഭവങ്ങൾ അപ്‌ലോഡ് ചെയ്യുക, പണമാക്കുക, വിശകലനം ചെയ്യുക (മോക്കഡ്).</p>
+                        <p lang="or">ରେସିପି ଅପଲୋଡ୍ କରନ୍ତୁ, ମୁଦ୍ରୀକରଣ କରନ୍ତୁ, ବିଶ୍ଳେଷଣ କରନ୍ତୁ (ମକଡ୍)।</p>
+                        <p lang="as">ৰেচিপি আপল’ড কৰক, মুদ্ৰীকৰণ কৰক, বিশ্লেষণ কৰক (মকড)।</p>
+                    </div>
+                </motion.div>
+            );
+        }
+
+        function AdminPage() {
+            return (
+                <motion.div className="page animate-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <div className="diagonal-section">
+                        <h2 lang="en">Admin Dashboard</h2>
+                        <h2 lang="hi">प्रशासक डैशबोर्ड</h2>
+                        <h2 lang="bn">প্রশাসক ড্যাশবোর্ড</h2>
+                        <h2 lang="ta">நிர்வாகி டாஷ்போர்டு</h2>
+                        <h2 lang="te">అడ్మిన్ డాష్‌బోర్డ్</h2>
+                        <h2 lang="mr">प्रशासक डॅशबोर्ड</h2>
+                        <h2 lang="pa">ਪ੍ਰਸ਼ਾਸਕ ਡੈਸ਼ਬੋਰਡ</h2>
+                        <h2 lang="gu">સંચાલક ડેશબોર્ડ</h2>
+                        <h2 lang="kn">ಆಡಳಿತಗಾರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್</h2>
+                        <h2 lang="ml">അഡ്മിൻ ഡാഷ്ബോർഡ്</h2>
+                        <h2 lang="or">ପ୍ରଶାସକ ଡାଶବୋର୍ଡ</h2>
+                        <h2 lang="as">প্ৰশাসক ডেছব’ৰ্ড</h2>
+                        <p lang="en">Manage users, recipes, translations (mocked).</p>
+                        <p lang="hi">उपयोगकर्ताओं, रेसिपी, अनुवाद प्रबंधित करें (मॉकड)।</p>
+                        <p lang="bn">ব্যবহারকারী, রেসিপি, অনুবাদ পরিচালনা করুন (মকড)।</p>
+                        <p lang="ta">பயனர்கள், ரெசிபிகள், மொழிபெயர்ப்புகளை நிர்வகிக்கவும் (மாக்கட்).</p>
+                        <p lang="te">వినియోగదారులు, వంటకాలు, అనువాదాలను నిర్వహించండి (మాక్డ్).</p>
+                        <p lang="mr">वापरकर्ते, रेसिपी, भाषांतर व्यवस्थापित करा (मॉकड).</p>
+                        <p lang="pa">ਉਪਭੋਗਤਾਵਾਂ, ਰੈਸਿਪੀਜ਼, ਅਨੁਵਾਦ ਪ੍ਰਬੰਧਿਤ ਕਰੋ (ਮੌਕਡ)।</p>
+                        <p lang="gu">વપરાશકર્તાઓ, રેસિપી, ભાષાંતર સંચાલન કરો (મોક્ડ).</p>
+                        <p lang="kn">ಬಳಕೆದಾರರು, ರೆಸಿಪಿಗಳು, ಅನುವಾದಗಳನ್ನು ನಿರ್ವಹಿಸಿ (ಮಾಕ್ಡ್).</p>
+                        <p lang="ml">ഉപയോക്താക്കൾ, വിഭവങ്ങൾ, വിവർത്തനങ്ങൾ നിയന്ത്രിക്കുക (മോക്കഡ്).</p>
+                        <p lang="or">ଉପଭୋକ୍ତା, ରେସିପି, ଅନୁବାଦ ପରିଚାଳନା କରନ୍ତୁ (ମକଡ୍)।</p>
+                        <p lang="as">ব্যৱহাৰকাৰী, ৰেচিপি, অনুবাদ পৰিচালনা কৰক (মকড)।</p>
+                    </div>
+                </motion.div>
+            );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
